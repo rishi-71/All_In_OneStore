@@ -67,7 +67,7 @@ export default async function AdminDashboard() {
             </div>
             <div className="grid grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Price ($)</label>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Price (₹)</label>
                 <input type="number" step="0.01" name="price" required className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-green-500 outline-none" />
               </div>
               <div>
@@ -117,7 +117,7 @@ export default async function AdminDashboard() {
                       )}
                       {product.name}
                     </td>
-                    <td className="p-4 text-gray-600">${product.price.toFixed(2)}</td>
+                    <td className="p-4 text-gray-600">₹{product.price.toFixed(2)}</td>
                     <td className="p-4 flex items-center justify-end gap-3">
                       
                       {/* EDIT BUTTON (We will build this page next) */}

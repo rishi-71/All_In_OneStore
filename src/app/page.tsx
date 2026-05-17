@@ -1,6 +1,6 @@
 import Link from "next/link";
 import {supabase} from '@/lib/supabase';
-import { Category } from "../../types";
+import { Category } from "../types";
 
 export default async function Home(){
   const { data : categories, error} = await supabase

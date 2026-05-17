@@ -4,6 +4,8 @@ import {supabase} from '@/lib/supabase';
 
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
+import {getServerSession} from 'next-auth';
+import {authOptions} from "@/app/api/auth/[...nextauth]/route";
 
 /**
  * 
@@ -13,6 +15,11 @@ import { redirect } from 'next/navigation';
  
 
 export async function createCategory(formData : FormData){
+
+    const session = await getServerSession(authOptions);
+  if (!session || !session.user?.isAdmin) {
+    throw new Error('Unauthorized action. Admin access required.');
+  }
     const name = formData.get('name') as string;
     const slug = formData.get('slug') as string;
 
@@ -27,6 +34,11 @@ export async function createCategory(formData : FormData){
 }
 
 export async function createProduct(formData : FormData){
+
+    const session = await getServerSession(authOptions);
+  if (!session || !session.user?.isAdmin) {
+    throw new Error('Unauthorized action. Admin access required.');
+  }
 
     const name = formData.get('name') as string;
     const description = formData.get('description') as string;
@@ -77,6 +89,11 @@ export async function createProduct(formData : FormData){
 }
 
 export async function deleteProduct(productId : number, imageUrl: string| null){
+    const session = await getServerSession(authOptions);
+  if (!session || !session.user?.isAdmin) {
+    throw new Error('Unauthorized action. Admin access required.');
+  }
+
     if(imageUrl){
         const fileName = imageUrl.split('/').pop();
 
@@ -105,6 +122,10 @@ export async function deleteProduct(productId : number, imageUrl: string| null){
 }
 
 export async function updateProduct(formData : FormData){
+    const session = await getServerSession(authOptions);
+  if (!session || !session.user?.isAdmin) {
+    throw new Error('Unauthorized action. Admin access required.');
+  }
     const id = Number(formData.get('productId'));
     const oldImageUrl = formData.get('oldImageUrl') as string;
 

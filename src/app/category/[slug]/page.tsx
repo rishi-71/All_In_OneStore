@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { supabase } from "@/lib/supabase";
-import { Category, Product } from "../../../../types";
+import { Category, Product } from "../../../types";
 import { ArrowLeft, PackageX } from "lucide-react";
 
 export default async function CategoryPage({params}:{params: Promise<{slug: string}>}){
