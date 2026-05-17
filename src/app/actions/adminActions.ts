@@ -31,14 +31,39 @@ export async function createProduct(formData : FormData){
     const description = formData.get('description') as string;
     const price = Number(formData.get('price'));
     const category_id = Number(formData.get('category_id'));
-    const image_url = formData.get('image_url') as string;
+   // const image_url = formData.get('image_url') as string;
+
+   const imageFile = formData.get('image') as File;
+
+   let finalImageUrl = "";
+
+   if(imageFile  && imageFile.size > 0){
+    const fileName = `${Date.now()}-${imageFile.name.replace(/\s+/g,'-')}`;
+
+    const  {data : uploadData, error:uploadError} = await supabase.storage.from('product-images')
+    .upload(fileName,imageFile,{
+        cacheControl: '3600',
+        upsert:false,
+    });
+
+    if(uploadError){
+        console.log('Error uploading image:',uploadError);
+        throw new Error('Failed to upload image');
+    }
+
+    const {data:urlData}  = supabase.storage
+    .from('product-images')
+    .getPublicUrl(fileName);
+
+    finalImageUrl = urlData.publicUrl;
+   }
 
     const {error} = await supabase.from('products').insert([{
         name,
         description,
         price,
         category_id,
-        image_url
+        image_url : finalImageUrl
     }]);
 
     if(error){
@@ -47,4 +72,5 @@ export async function createProduct(formData : FormData){
     }
 
     revalidatePath('/admin');
+    revalidatePath('/');
 }

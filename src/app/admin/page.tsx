@@ -89,8 +89,13 @@ return (
             </div>
 
             <div>
-              <label className="block text-sm font-medium text-gray-700 mb-1">Image URL (Optional)</label>
-              <input type="url" name="image_url" className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-green-500 outline-none" placeholder="https://..." />
+              <label className="block text-sm font-medium text-gray-700 mb-1">Product Image</label>
+  <input 
+    type="file" 
+    name="image" 
+    accept="image/*" /* This ensures the user can only select image files */
+    className="w-full border border-gray-300 rounded-lg p-2 focus:ring-2 focus:ring-green-500 outline-none bg-white file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-semibold file:bg-green-50 file:text-green-700 hover:file:bg-green-100" 
+  />
             </div>
 
             <button type="submit" className="bg-green-600 text-white py-2 rounded-lg font-medium hover:bg-green-700 transition">
