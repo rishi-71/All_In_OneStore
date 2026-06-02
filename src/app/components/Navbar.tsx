@@ -4,6 +4,7 @@ import { ShoppingBag, ShieldAlert } from 'lucide-react';
 import { getServerSession } from "next-auth";
 import { authOptions } from "@/app/api/auth/[...nextauth]/route";
 import AuthButton from './AuthButton';
+import CartIcon from './CartIcons';
 
 export default async function Navbar() {
   // Fetch the session on the server
@@ -29,6 +30,8 @@ export default async function Navbar() {
             
             {/* 1. The Login/Logout Button */}
             <AuthButton session={session} />
+
+            <CartIcon/>
             
             {/* 2. THE ADMIN BUTTON */}
             {/* This checks if you are logged in AND your email matches exactly */}

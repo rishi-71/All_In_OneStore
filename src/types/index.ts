@@ -14,3 +14,7 @@ export interface Product {
     image_url? : string;
     created_at? : string;
 }
+
+export interface CartItem extends Product {
+    quantity: number;
+}
