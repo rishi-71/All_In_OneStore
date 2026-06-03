@@ -12,39 +12,38 @@ export default async function Navbar() {
 
   const myAdminEmail = "rishikeshpatole99@gmail.com";
 
- return (
-    <nav className="bg-white border-b border-gray-200 sticky top-0 z-50">
+return (
+    <nav className="bg-white/80 backdrop-blur-md border-b border-gray-100 sticky top-0 z-50 shadow-sm">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between h-16 items-center">
           
-          {/* Logo Area */}
-          <Link href="/" className="flex items-center gap-2">
-            <ShoppingBag className="text-blue-600 h-7 w-7" />
-            <span className="font-bold text-2xl tracking-tight text-gray-900">
-              All_In_One<span className="text-blue-600">Store</span>
+          {/* Logo Area - Updated to Orange! */}
+          <Link href="/" className="flex items-center gap-2 group">
+            <div className="p-2 bg-orange-100 rounded-xl group-hover:bg-orange-200 transition-colors">
+              <ShoppingBag className="text-orange-600 h-6 w-6" />
+            </div>
+            <span className="font-extrabold text-2xl tracking-tight text-gray-900">
+              All_In_One<span className="text-orange-500">Store</span>
             </span>
           </Link>
 
           {/* Buttons Area */}
-          <div className="flex items-center gap-6">
-            
-            {/* 1. The Login/Logout Button */}
+          <div className="flex items-center gap-4 sm:gap-6">
             <AuthButton session={session} />
-
-            <CartIcon/>
             
-            {/* 2. THE ADMIN BUTTON */}
-            {/* This checks if you are logged in AND your email matches exactly */}
             {session?.user?.email === myAdminEmail && (
               <Link 
                 href="/admin" 
-                className="flex items-center gap-2 bg-gray-900 text-white px-4 py-2 rounded-lg hover:bg-gray-800 transition shadow-sm"
+                className="hidden sm:flex items-center gap-2 bg-slate-900 text-white px-4 py-2 rounded-xl hover:bg-slate-800 transition shadow-sm hover:shadow-md"
               >
-                <ShieldAlert className="h-4 w-4" />
+                <ShieldAlert className="h-4 w-4 text-orange-400" />
                 <span className="font-medium">Admin Dashboard</span>
               </Link>
             )}
 
+            <div className="h-6 w-px bg-gray-200 hidden sm:block"></div>
+            
+            <CartIcon />
           </div>
         </div>
       </div>

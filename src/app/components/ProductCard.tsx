@@ -2,42 +2,60 @@
 
 import { Product } from "@/types";
 import { useCart } from "../../context/CartContext";
+import { ShoppingCart } from "lucide-react";
 
 export default function ProductCard({ product }: {product: Product}){
     const { addToCart } = useCart();
 
     return (
-    <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition group flex flex-col">
-      <div className="aspect-square bg-gray-100 flex items-center justify-center relative overflow-hidden">
+   <div className="group bg-white border border-gray-100 rounded-3xl overflow-hidden shadow-sm hover:shadow-xl hover:shadow-orange-500/10 hover:-translate-y-1 transition-all duration-300 flex flex-col h-full relative">
+      
+      {/* Image Container */}
+      {/* Using aspect-video on mobile, aspect-square on desktop, with a soft gray background */}
+      <div className="aspect-video sm:aspect-square bg-gray-50/50 flex items-center justify-center relative overflow-hidden p-6">
         {product.image_url ? (
           <img 
             src={product.image_url} 
             alt={product.name}
-            className="object-cover w-full h-full group-hover:scale-105 transition duration-300"
+            // 'object-contain' prevents the laptop edges from getting cut off
+            className="object-contain w-full h-full group-hover:scale-105 transition-transform duration-500 ease-out mix-blend-multiply"
           />
         ) : (
-          <span className="text-gray-400 font-medium">No Image</span>
+          <span className="text-gray-400 font-medium text-sm bg-gray-100 px-4 py-2 rounded-full">No Image</span>
         )}
       </div>
 
-      <div className="p-5 flex flex-col flex-grow">
-        <h3 className="text-lg font-bold text-gray-900 mb-1">{product.name}</h3>
-        <p className="text-sm text-gray-500 mb-4 line-clamp-2 flex-grow">
+      {/* Details Container */}
+      <div className="p-6 flex flex-col flex-grow">
+        <h3 className="text-lg font-bold text-slate-900 mb-2 leading-tight group-hover:text-orange-600 transition-colors">
+          {product.name}
+        </h3>
+        <p className="text-sm text-slate-500 mb-6 line-clamp-2 flex-grow">
           {product.description}
         </p>
-        <div className="flex items-center justify-between mt-auto">
-          <span className="text-xl font-extrabold text-blue-600">
-            ₹{product.price.toFixed(2)}
-          </span>
-          {/* Wire up the button! */}
+        
+        {/* Price and Action Row */}
+        <div className="flex items-center justify-between mt-auto pt-4 border-t border-gray-50">
+          <div className="flex flex-col">
+            <span className="text-[10px] text-slate-400 font-bold uppercase tracking-widest mb-0.5">
+              Price
+            </span>
+            <span className="text-xl font-extrabold text-slate-900">
+              {/* toLocaleString adds the correct commas for Indian currency formatting */}
+              ₹{product.price.toLocaleString('en-IN')} 
+            </span>
+          </div>
+          
           <button 
             onClick={() => addToCart(product)}
-            className="bg-gray-900 text-white px-3 py-1.5 rounded-lg text-sm font-medium hover:bg-gray-800 transition active:scale-95"
+            className="flex items-center gap-2 bg-slate-900 text-white px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-orange-500 transition-colors duration-300 active:scale-95 shadow-sm hover:shadow-orange-500/25"
           >
-            Add to Cart
+            <ShoppingCart className="h-4 w-4" />
+            <span>Add</span>
           </button>
         </div>
       </div>
+      
     </div>
   );
 }
