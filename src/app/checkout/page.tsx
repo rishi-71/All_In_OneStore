@@ -1,11 +1,79 @@
 "use client";
 import { useCart } from "@/context/CartContext";
-import { Trash2, ShoppingBag, Plus, Minus, ArrowRight, ShieldCheck } from "lucide-react";
+import { Trash2, ShoppingBag, Plus, Minus, ArrowRight, ShieldCheck, Currency } from "lucide-react";
 import Link from "next/link";
+import { createRazorpayOrder } from "../actions/paymentActions";
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+const loadRazorpayScript = () =>{
+  return new Promise((resolve) => {
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+};
 
 
 export default function CheckoutPage() {
     const { cart, removeFromCart, cartTotal, clearCart, increaseQuantity, decreaseQuantity} = useCart();
+    const [isProcessing, setIsProcessing] = useState(false);
+
+    const router = useRouter();
+
+    const handlePayment = async () =>{
+      if(cartTotal <= 0) return;
+      setIsProcessing(true);
+
+      try {
+        const isLoaded = await loadRazorpayScript();
+        if(!isLoaded){
+          alert('Failed to load Razorpay SDK. Please check your internet connection');
+          setIsProcessing(false);
+          return;
+        }
+
+        const order = await createRazorpayOrder(cartTotal);
+
+        const options = {
+          key: process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID,
+          amount: order.amount,
+          currency: order.currency,
+          name:'All_In_One Store',
+          description: 'Test Transaction',
+          order_id: order.id,
+
+          handler: function (response: any) {
+            clearCart();
+            router.push(`/success?payment_id=${response.razorpay_payment_id}`);
+          },
+          prefill: {
+            name: 'Test Customer',
+            email: 'test@example.com',
+            contact: '9999999999'
+          },
+          theme: {
+            color: '#f97316'
+          }
+        };
+
+        const paymentObject = new (window as any).Razorpay(options);
+
+        paymentObject.on('payment.failed', function(response: any){
+          alert(`Payment failed: ${response.error.description}`);
+        })
+
+        paymentObject.open();
+
+      } catch (error) {
+        console.error(error);
+        alert('Something went wrong during checkout.');
+      }finally {
+        setIsProcessing(false);
+      }
+    }
     if (cart.length === 0) {
     return (
      <div className="min-h-[70vh] flex flex-col items-center justify-center px-4 text-center bg-gray-50">
@@ -144,11 +212,13 @@ export default function CheckoutPage() {
 
               {/* Dynamic glowing button */}
               <button 
-                onClick={() => alert("Payment Gateway Integration Goes Here! 🚀")} 
+                onClick={handlePayment} 
+                disabled={isProcessing}
                 className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2 hover:bg-orange-500 transition-colors duration-300 shadow-lg hover:shadow-orange-500/25 mb-4 group"
               >
-                Checkout 
-                <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />
+               {isProcessing ? 'Processing...' : 'Checkout'}
+               {!isProcessing && <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />} 
+               
               </button>
               
               {/* Trust Badge */}
