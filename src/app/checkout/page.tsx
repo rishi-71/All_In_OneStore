@@ -1,10 +1,13 @@
 "use client";
 import { useCart } from "@/context/CartContext";
-import { Trash2, ShoppingBag, Plus, Minus, ArrowRight, ShieldCheck, Currency } from "lucide-react";
+import { Trash2, ShoppingBag, Plus, Minus, ArrowRight, ShieldCheck, LogIn } from "lucide-react";
 import Link from "next/link";
 import { createRazorpayOrder } from "../actions/paymentActions";
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { useSession, signIn } from "next-auth/react";
+//import { createRazorpayOrder } from "../actions/paymentActions";
+import { saveOrder } from "../actions/orderActions";
 
 const loadRazorpayScript = () =>{
   return new Promise((resolve) => {
@@ -21,11 +24,20 @@ export default function CheckoutPage() {
     const { cart, removeFromCart, cartTotal, clearCart, increaseQuantity, decreaseQuantity} = useCart();
     const [isProcessing, setIsProcessing] = useState(false);
 
+    const { data: session, status} = useSession();
+
+    
+
     const router = useRouter();
 
     const handlePayment = async () =>{
       if(cartTotal <= 0) return;
       setIsProcessing(true);
+
+      if(!session) {
+        signIn('google');
+        return
+      }
 
       try {
         const isLoaded = await loadRazorpayScript();
@@ -45,14 +57,26 @@ export default function CheckoutPage() {
           description: 'Test Transaction',
           order_id: order.id,
 
-          handler: function (response: any) {
-            clearCart();
-            router.push(`/success?payment_id=${response.razorpay_payment_id}`);
-          },
+          handler: async function (response: any) {
+          try {
+            // 1. Wait for the order to be securely saved to Supabase
+            await saveOrder(response.razorpay_payment_id, cart, cartTotal);
+            
+            // 2. Clear their local shopping cart
+            clearCart(); 
+            
+            // 3. Send them to the success page!
+            window.location.href = `/success?payment_id=${response.razorpay_payment_id}`;
+            
+          } catch (error) {
+            console.error("Failed to save order to database:", error);
+            alert("Payment successful, but we had trouble saving your receipt. Please contact support.");
+          }
+        },
           prefill: {
-            name: 'Test Customer',
-            email: 'test@example.com',
-            contact: '9999999999'
+            name: session.user?.email || '',
+            email: session.user?.email || '',
+         
           },
           theme: {
             color: '#f97316'
@@ -92,143 +116,91 @@ export default function CheckoutPage() {
   }
 
   return (
-   <div className="min-h-screen bg-gray-50 pb-24 pt-10">
+    <div className="min-h-screen bg-gray-50 pb-24 pt-10">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <h1 className="text-3xl md:text-4xl font-extrabold text-slate-900 mb-10 tracking-tight">Shopping Cart</h1>
 
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
-          
-          {/* LEFT COLUMN: Cart Items (Takes up 8 of 12 columns on desktop) */}
           <div className="lg:col-span-8">
+            {/* ... Keep the entire Left Column (Cart Items List) exactly the same ... */}
             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 overflow-hidden">
-              
-              {/* Table Header (Hidden on Mobile) */}
-              <div className="hidden sm:grid grid-cols-12 gap-4 p-6 bg-gray-50/50 border-b border-gray-100 text-sm font-semibold text-slate-500 uppercase tracking-wider">
-                <div className="col-span-6">Product</div>
-                <div className="col-span-3 text-center">Quantity</div>
-                <div className="col-span-3 text-right">Total</div>
-              </div>
-
               <ul className="divide-y divide-gray-100">
                 {cart.map((item) => (
                   <li key={item.id} className="p-6 flex flex-col sm:grid sm:grid-cols-12 gap-6 items-center hover:bg-gray-50/30 transition-colors">
-                    
-                    {/* 1. Product Info & Image */}
                     <div className="col-span-6 flex items-center gap-6 w-full">
-                      <div className="w-24 h-24 sm:w-28 sm:h-28 flex-shrink-0 bg-gray-50 rounded-2xl flex items-center justify-center p-2 border border-gray-100">
-                        {item.image_url ? (
-                          <img src={item.image_url} alt={item.name} className="w-full h-full object-contain mix-blend-multiply" />
-                        ) : (
-                          <span className="text-xs text-gray-400 font-medium">No Img</span>
-                        )}
+                      <div className="w-24 h-24 bg-gray-50 rounded-2xl flex items-center justify-center p-2 border border-gray-100">
+                        {item.image_url ? <img src={item.image_url} alt={item.name} className="w-full h-full object-contain mix-blend-multiply" /> : <span className="text-xs text-gray-400">No Img</span>}
                       </div>
                       <div className="flex flex-col">
                         <h3 className="text-lg font-bold text-slate-900 mb-1 leading-tight">{item.name}</h3>
-                        <span className="text-sm text-slate-500 mb-2">₹{item.price.toLocaleString('en-IN')} each</span>
-                        
-                        {/* Mobile trash button - shows under title on small screens */}
-                        <button 
-                          onClick={() => removeFromCart(item.id)} 
-                          className="sm:hidden self-start flex items-center gap-1 text-xs font-semibold text-red-500 hover:text-red-600 transition"
-                        >
-                          <Trash2 className="h-3 w-3" /> Remove
-                        </button>
+                        <span className="text-sm text-slate-500">₹{item.price.toLocaleString('en-IN')} each</span>
                       </div>
                     </div>
-
-                    {/* 2. Interactive Quantity Controls */}
-                    <div className="col-span-3 flex justify-center w-full mt-4 sm:mt-0">
+                    <div className="col-span-3 flex justify-center w-full">
                       <div className="flex items-center border border-gray-200 rounded-xl bg-white shadow-sm">
-                        <button 
-                          onClick={() => decreaseQuantity(item.id)}
-                          disabled={item.quantity <= 1}
-                          className="p-2 text-slate-600 hover:bg-gray-50 transition rounded-l-xl disabled:opacity-30"
-                        >
-                          <Minus className="h-4 w-4" />
-                        </button>
-                        <span className="w-10 text-center font-bold text-slate-900 text-sm">
-                          {item.quantity}
-                        </span>
-                        <button 
-                          onClick={() => increaseQuantity(item.id)}
-                          className="p-2 text-slate-600 hover:bg-gray-50 transition rounded-r-xl"
-                        >
-                          <Plus className="h-4 w-4" />
-                        </button>
+                        <button onClick={() => decreaseQuantity(item.id)} disabled={item.quantity <= 1} className="p-2 text-slate-600 disabled:opacity-30"><Minus className="h-4 w-4" /></button>
+                        <span className="w-10 text-center font-bold text-slate-900 text-sm">{item.quantity}</span>
+                        <button onClick={() => increaseQuantity(item.id)} className="p-2 text-slate-600"><Plus className="h-4 w-4" /></button>
                       </div>
                     </div>
-
-                    {/* 3. Total Price & Desktop Trash Button */}
-                    <div className="col-span-3 flex items-center justify-between sm:justify-end w-full gap-4 mt-2 sm:mt-0">
-                      <span className="sm:hidden text-sm font-semibold text-slate-500 uppercase tracking-wider">Total:</span>
-                      <span className="text-lg font-extrabold text-slate-900">
-                        ₹{(item.price * item.quantity).toLocaleString('en-IN')}
-                      </span>
-                      <button 
-                        onClick={() => removeFromCart(item.id)} 
-                        className="hidden sm:flex p-2 text-gray-400 hover:text-red-500 hover:bg-red-50 rounded-lg transition-colors"
-                        title="Remove from cart"
-                      >
-                        <Trash2 className="h-5 w-5" />
-                      </button>
+                    <div className="col-span-3 flex items-center justify-end w-full gap-4">
+                      <span className="text-lg font-extrabold text-slate-900">₹{(item.price * item.quantity).toLocaleString('en-IN')}</span>
+                      <button onClick={() => removeFromCart(item.id)} className="text-gray-400 hover:text-red-500"><Trash2 className="h-5 w-5" /></button>
                     </div>
-
                   </li>
                 ))}
               </ul>
-              
-              {/* Clear Cart Footer */}
-              <div className="p-6 border-t border-gray-100 bg-gray-50/50 flex justify-start">
-                <button onClick={clearCart} className="text-sm font-semibold text-slate-500 hover:text-red-500 transition-colors">
-                  Clear Cart
-                </button>
-              </div>
+              <div className="p-6 border-t border-gray-100 bg-gray-50/50"><button onClick={clearCart} className="text-sm font-semibold text-slate-500 hover:text-red-500">Clear Cart</button></div>
             </div>
           </div>
 
-          {/* RIGHT COLUMN: Order Summary Sidecard (Takes up 4 of 12 columns) */}
+          {/* RIGHT COLUMN: Order Summary Sidecard */}
           <div className="lg:col-span-4">
-            {/* sticky top-24 makes this card scroll down with the user if they have lots of items! */}
             <div className="bg-white rounded-3xl shadow-sm border border-gray-100 p-8 sticky top-24">
               <h2 className="text-2xl font-bold text-slate-900 mb-6">Order Summary</h2>
-              
               <div className="space-y-4 mb-6 pb-6 border-b border-gray-100">
-                <div className="flex justify-between text-slate-600">
-                  <span>Subtotal</span>
-                  <span className="font-semibold text-slate-900">₹{cartTotal.toLocaleString('en-IN')}</span>
-                </div>
-                <div className="flex justify-between text-slate-600">
-                  <span>Shipping</span>
-                  <span className="text-green-600 font-bold text-xs uppercase tracking-wider border border-green-200 bg-green-50 px-2 py-0.5 rounded-full">Free</span>
-                </div>
+                <div className="flex justify-between text-slate-600"><span>Subtotal</span><span className="font-semibold text-slate-900">₹{cartTotal.toLocaleString('en-IN')}</span></div>
+                <div className="flex justify-between text-slate-600"><span>Shipping</span><span className="text-green-600 font-bold text-xs bg-green-50 px-2 py-0.5 rounded-full">Free</span></div>
               </div>
 
               <div className="flex justify-between items-end mb-8">
                 <span className="text-slate-900 font-bold text-lg">Total</span>
-                <span className="text-3xl font-extrabold text-orange-600">
-                  ₹{cartTotal.toLocaleString('en-IN')}
-                </span>
+                <span className="text-3xl font-extrabold text-orange-600">₹{cartTotal.toLocaleString('en-IN')}</span>
               </div>
 
-              {/* Dynamic glowing button */}
+              {/* DYNAMIC BUTTON CHANGES: Shows login prompt styling if they have no session */}
               <button 
                 onClick={handlePayment} 
-                disabled={isProcessing}
-                className="w-full bg-slate-900 text-white py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2 hover:bg-orange-500 transition-colors duration-300 shadow-lg hover:shadow-orange-500/25 mb-4 group"
+                disabled={isProcessing || status === 'loading'}
+                className={`w-full py-4 rounded-xl font-bold text-lg flex items-center justify-center gap-2 transition-all duration-300 shadow-lg ${
+                  !session 
+                    ? 'bg-orange-500 text-white hover:bg-orange-600 shadow-orange-500/20' 
+                    : 'bg-slate-900 text-white hover:bg-orange-500 shadow-slate-900/10 hover:shadow-orange-500/20'
+                }`}
               >
-               {isProcessing ? 'Processing...' : 'Checkout'}
-               {!isProcessing && <ArrowRight className="h-5 w-5 group-hover:translate-x-1 transition-transform" />} 
-               
+                {status === 'loading' ? (
+                  'Verifying...'
+                ) : !session ? (
+                  <>
+                    <LogIn className="h-5 w-5" />
+                    <span>Login to Checkout</span>
+                  </>
+                ) : isProcessing ? (
+                  'Processing...'
+                ) : (
+                  <>
+                    <span>Proceed to Pay</span>
+                    <ArrowRight className="h-5 w-5" />
+                  </>
+                )}
               </button>
               
-              {/* Trust Badge */}
-              <div className="flex items-center justify-center gap-2 text-xs font-medium text-slate-400">
+              <div className="flex items-center justify-center gap-2 text-xs font-medium text-slate-400 mt-4">
                 <ShieldCheck className="h-4 w-4" />
-                <span>Secure Checkout provided by MockMate</span>
+                <span>Secure account integration active</span>
               </div>
             </div>
           </div>
-
         </div>
       </div>
     </div>

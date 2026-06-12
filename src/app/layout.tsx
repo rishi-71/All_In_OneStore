@@ -3,6 +3,7 @@ import {Inter} from "next/font/google"
 import "./globals.css";
 import Navbar from "./components/Navbar";
 import { CartProvider } from "../context/CartContext";
+import Providers from "./components/Providers";
 
 const inter = Inter({subsets:["latin"]});
 
@@ -21,12 +22,14 @@ export default function RootLayout({
       lang="en"
     >
       <body className={`${inter.className} bg-gray-50 min-h-screen flex flex-col`}>
+        <Providers>
         <CartProvider>
         <Navbar/>
         <main className="flex-grow">
           {children}
           </main>
         </CartProvider>
+        </Providers>
         </body>
     </html>
   );

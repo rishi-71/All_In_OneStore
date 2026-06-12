@@ -1,5 +1,5 @@
 // app/admin/page.tsx
-import { LayoutList, Package, Trash2, Edit, TrendingUp, FolderPlus } from 'lucide-react';
+import { LayoutList, Package, Trash2, Edit, TrendingUp, FolderPlus,ShoppingCart } from 'lucide-react';
 import { supabase } from '@/lib/supabase';
 import { Category, Product } from '@/types';
 import { createCategory, createProduct, deleteProduct } from '../actions/adminActions';
@@ -50,6 +50,21 @@ export default async function AdminDashboard() {
             </div>
           </div>
         </div>
+
+        <Link href="/admin/orders" className="bg-slate-900 p-6 rounded-3xl border border-slate-800 shadow-md flex items-center justify-between group hover:bg-orange-500 transition-colors duration-300">
+            <div className="flex items-center gap-5">
+              <div className="p-4 bg-white/10 rounded-2xl">
+                <ShoppingCart className="h-8 w-8 text-white" />
+              </div>
+              <div>
+                <p className="text-sm font-bold text-slate-300 uppercase tracking-wider mb-1 group-hover:text-orange-100">View All</p>
+                <p className="text-2xl font-extrabold text-white">Orders</p>
+              </div>
+            </div>
+            <div className="text-white opacity-50 group-hover:opacity-100 group-hover:translate-x-1 transition-all">
+              &rarr;
+            </div>
+          </Link>
 
         {/* --- FORMS SECTION (Restructured Layout) --- */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 mb-12">
